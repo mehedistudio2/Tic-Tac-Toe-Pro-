@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MEHEDI STUDIO – Tic Tac Toe Pro</title>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap');
+
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            --o-color: #00d4ff;
+            --x-color: #ff007f;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            color: white;
+        }
+
+        .screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.5s ease-in-out;
+            opacity: 0;
+            visibility: hidden;
+            transform: scale(0.95);
+        }
+
+        .screen.active {
+            opacity: 1;
+            visibility: visible;
+            transform: scale(1);
+        }
+
+        /* SPLASH SCREEN */
+        #splash-screen { background: #000; z-index: 1000; }
+        .logo-box { text-align: center; animation: mainZoom 3.5s ease-in-out forwards; }
+        .logo-text {
+            font-size: 2.8rem;
+            font-weight: 800;
+            letter-spacing: 5px;
+            background: linear-gradient(to right, #fff, var(--o-color), var(--x-color), #fff);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shine 3s linear infinite;
+        }
+
+        @keyframes shine { to { background-position: 200% center; } }
+        @keyframes mainZoom { 
+            0% { transform: scale(0.8); opacity: 0; }
+            20% { transform: scale(1); opacity: 1; }
+            80% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1.1); opacity: 0; }
+        }
+
+        /* UI ELEMENTS */
+        .glass-card {
+            background: var(--glass);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            padding: 40px 20px;
+            width: 88%;
+            max-width: 380px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        .btn {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid var(--border);
+            color: white;
+            padding: 16px;
+            width: 100%;
+            border-radius: 15px;
+            font-size: 1rem;
+            font-weight: 600;
+            margin: 10px 0;
+            cursor: pointer;
+            transition: 0.2s;
+            text-transform: uppercase;
+        }
+
+        .btn:active { transform: scale(0.96); background: rgba(255,255,255,0.15); }
+        .btn-premium { border-color: var(--o-color); box-shadow: 0 0 15px rgba(0,212,255,0.2); }
+
+        /* GAME BOARD */
+        .header { width: 85%; display: flex; justify-content: space-between; margin-bottom: 25px; }
+        .stat-box { background: var(--glass); padding: 8px 15px; border-radius: 12px; border: 1px solid var(--border); }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            width: 88%;
+            max-width: 340px;
+            aspect-ratio: 1;
+        }
+
+        .cell {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .cell.O { color: var(--o-color); text-shadow: 0 0 15px var(--o-color); animation: pop 0.3s cubic-bezier(0.17, 0.89, 0.32, 1.28); }
+        .cell.X { color: var(--x-color); text-shadow: 0 0 15px var(--x-color); animation: pop 0.3s cubic-bezier(0.17, 0.89, 0.32, 1.28); }
+        .cell.win { background: #fff; color: #000; transform: scale(1.05); text-shadow: none; }
+
+        @keyframes pop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+
+        .overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            backdrop-filter: blur(5px);
+        }
+
+        .popup {
+            background: var(--bg-gradient);
+            padding: 35px;
+            border-radius: 25px;
+            border: 1px solid var(--border);
+            text-align: center;
+            width: 80%;
+            max-width: 320px;
+        }
+
+        .particle { position: absolute; background: white; border-radius: 50%; pointer-events: none; opacity: 0.5; }
+    </style>
+</head>
+<body>
+
+    <div id="splash-screen" class="screen active">
+        <div class="logo-box">
+            <div class="logo-text">MEHEDI STUDIO</div>
+            <p style="letter-spacing: 6px; opacity: 0.7; margin-top:10px; font-size: 0.9rem;">Tic Tac Toe Pro</p>
+        </div>
+    </div>
+
+    <div id="menu-screen" class="screen">
+        <div class="glass-card">
+            <h2 style="margin-bottom:25px; letter-spacing:2px; font-weight: 800;">TIC TAC TOE PRO</h2>
+            <button class="btn btn-premium" onclick="setMode('cpu')">Vs Computer</button>
+            <button class="btn" onclick="setMode('friend')">Vs Friend</button>
+        </div>
+    </div>
+
+    <div id="diff-screen" class="screen">
+        <div class="glass-card">
+            <h2 style="margin-bottom:20px;">DIFFICULTY</h2>
+            <button class="btn" onclick="startGame('easy')">Easy</button>
+            <button class="btn" onclick="startGame('normal')">Normal</button>
+            <button class="btn btn-premium" style="color:var(--x-color)" onclick="startGame('hard')">Unbeatable</button>
+        </div>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div class="header">
+            <div class="stat-box">
+                <small>YOU (O)</small><br><b id="score-o" style="color:var(--o-color)">0</b>
+            </div>
+            <div id="status" style="align-self:center; font-weight:600; font-size:0.9rem;">O'S TURN</div>
+            <div class="stat-box">
+                <small id="p2-label">CPU (X)</small><br><b id="score-x" style="color:var(--x-color)">0</b>
+            </div>
+        </div>
+        <div class="grid" id="board">
+            <div class="cell" onclick="userMove(0)"></div>
+            <div class="cell" onclick="userMove(1)"></div>
+            <div class="cell" onclick="userMove(2)"></div>
+            <div class="cell" onclick="userMove(3)"></div>
+            <div class="cell" onclick="userMove(4)"></div>
+            <div class="cell" onclick="userMove(5)"></div>
+            <div class="cell" onclick="userMove(6)"></div>
+            <div class="cell" onclick="userMove(7)"></div>
+            <div class="cell" onclick="userMove(8)"></div>
+        </div>
+        <div style="width:88%; max-width: 340px; margin-top:30px; display:flex; gap:12px;">
+            <button class="btn" style="flex:1" onclick="resetGame()">Reset</button>
+            <button class="btn" style="flex:1" onclick="goMenu()">Menu</button>
+        </div>
+    </div>
+
+    <div class="overlay" id="overlay">
+        <div class="popup">
+            <h1 id="result-msg" style="font-size:2.5rem; margin-bottom:20px; font-weight: 800;">WIN!</h1>
+            <button class="btn btn-premium" onclick="closePopup()">Keep Playing</button>
+            <button class="btn" onclick="goMenu(); closePopup();" style="margin-top: 5px;">Exit</button>
+        </div>
+    </div>
+
+    <script>
+        // --- GAME LOGIC ---
+        let boardArr = ["", "", "", "", "", "", "", "", ""];
+        let currentPlayer = "O";
+        let isActive = false;
+        let gameMode = "cpu";
+        let difficulty = "hard";
+        let scores = { O: 0, X: 0 };
+        const winCombos = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+        window.onload = () => {
+            spawnParticles();
+            setTimeout(() => {
+                switchScreen('menu-screen');
+            }, 3500); // Transitions to menu after splash
+        };
+
+        function switchScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            const target = document.getElementById(id);
+            if(target) target.classList.add('active');
+        }
+
+        function setMode(mode) {
+            gameMode = mode;
+            if(mode === 'cpu') switchScreen('diff-screen');
+            else {
+                document.getElementById('p2-label').innerText = "FRIEND (X)";
+                startGame('none');
+            }
+        }
+
+        function startGame(d) {
+            difficulty = d;
+            scores = {O:0, X:0};
+            updateScores();
+            resetGame();
+            switchScreen('game-screen');
+        }
+
+        function userMove(i) {
+            if(!isActive || boardArr[i] !== "") return;
+            makeMove(i, currentPlayer);
+            if(!checkWin()) {
+                if(gameMode === 'cpu') {
+                    isActive = false;
+                    currentPlayer = "X";
+                    updateStatus();
+                    setTimeout(cpuLogic, 600);
+                } else {
+                    currentPlayer = (currentPlayer === "O") ? "X" : "O";
+                    updateStatus();
+                }
+            }
+        }
+
+        function makeMove(i, p) {
+            boardArr[i] = p;
+            const cells = document.querySelectorAll('.cell');
+            cells[i].innerText = p;
+            cells[i].classList.add(p);
+            if(navigator.vibrate) navigator.vibrate(30);
+        }
+
+        function cpuLogic() {
+            let move;
+            const empty = boardArr.map((v,i) => v===""?i:null).filter(v=>v!==null);
+            
+            if(empty.length === 0) return;
+
+            if(difficulty === 'easy') {
+                move = empty[Math.floor(Math.random()*empty.length)];
+            } else if(difficulty === 'normal') {
+                move = Math.random() > 0.4 ? minimax(boardArr, "X").index : empty[Math.floor(Math.random()*empty.length)];
+            } else {
+                move = minimax(boardArr, "X").index;
+            }
+
+            if(move !== undefined) makeMove(move, "X");
+            
+            if(!checkWin()) {
+                currentPlayer = "O";
+                isActive = true;
+                updateStatus();
+            }
+        }
+
+        function checkWin() {
+            for(let combo of winCombos) {
+                const [a,b,c] = combo;
+                if(boardArr[a] && boardArr[a] === boardArr[b] && boardArr[a] === boardArr[c]) {
+                    handleEnd(boardArr[a], combo);
+                    return true;
+                }
+            }
+            if(!boardArr.includes("")) { handleEnd("draw"); return true; }
+            return false;
+        }
+
+        function handleEnd(res, combo) {
+            isActive = false;
+            if(res !== "draw") {
+                scores[res]++;
+                updateScores();
+                combo.forEach(i => document.querySelectorAll('.cell')[i].classList.add('win'));
+                let msg = (gameMode === 'cpu') ? (res === 'O' ? "YOU WIN!" : "CPU WINS!") : `PLAYER ${res} WINS!`;
+                showPopup(msg);
+            } else {
+                showPopup("IT'S A DRAW!");
+            }
+        }
+
+        function showPopup(t) {
+            setTimeout(() => {
+                document.getElementById('result-msg').innerText = t;
+                document.getElementById('overlay').style.display = 'flex';
+            }, 700);
+        }
+
+        function resetGame() {
+            boardArr = ["", "", "", "", "", "", "", "", ""];
+            currentPlayer = "O";
+            isActive = true;
+            document.querySelectorAll('.cell').forEach(c => {
+                c.innerText = "";
+                c.className = "cell";
+            });
+            updateStatus();
+        }
+
+        function updateScores() {
+            document.getElementById('score-o').innerText = scores.O;
+            document.getElementById('score-x').innerText = scores.X;
+        }
+
+        function updateStatus() {
+            const s = document.getElementById('status');
+            s.innerText = `${currentPlayer}'S TURN`;
+            s.style.color = currentPlayer === "O" ? "var(--o-color)" : "var(--x-color)";
+        }
+
+        function goMenu() { switchScreen('menu-screen'); }
+        function closePopup() { document.getElementById('overlay').style.display = 'none'; resetGame(); }
+
+        // --- MINIMAX ALGO ---
+        function minimax(nb, p) {
+            let spots = nb.map((v,i) => v===""?i:null).filter(v=>v!==null);
+            if(winning(nb, "O")) return {score: -10};
+            if(winning(nb, "X")) return {score: 10};
+            if(spots.length === 0) return {score: 0};
+            
+            let moves = [];
+            for(let i=0; i<spots.length; i++) {
+                let m = {}; m.index = spots[i];
+                nb[spots[i]] = p;
+                m.score = minimax(nb, p==="X"?"O":"X").score;
+                nb[spots[i]] = "";
+                moves.push(m);
+            }
+
+            let bestMove;
+            if(p === "X") {
+                let bestScore = -Infinity;
+                for(let i=0; i<moves.length; i++) {
+                    if(moves[i].score > bestScore) { bestScore = moves[i].score; bestMove = i; }
+                }
+            } else {
+                let bestScore = Infinity;
+                for(let i=0; i<moves.length; i++) {
+                    if(moves[i].score < bestScore) { bestScore = moves[i].score; bestMove = i; }
+                }
+            }
+            return moves[bestMove];
+        }
+
+        function winning(b, p) {
+            return winCombos.some(c => b[c[0]]===p && b[c[1]]===p && b[c[2]]===p);
+        }
+
+        function spawnParticles() {
+            const s = document.getElementById('splash-screen');
+            for(let i=0; i<25; i++) {
+                let p = document.createElement('div');
+                p.className = 'particle';
+                let sz = Math.random()*3 + 1;
+                p.style.width = p.style.height = sz+'px';
+                p.style.left = Math.random()*100+'vw';
+                p.style.top = Math.random()*100+'vh';
+                p.animate([{opacity:0, transform:'translateY(0)'}, {opacity:0.6, offset:0.5}, {opacity:0, transform:'translateY(-80px)'}], 
+                {duration: 2000+Math.random()*3000, iterations: Infinity});
+                s.appendChild(p);
+            }
+        }
+    </script>
+</body>
+</html>
